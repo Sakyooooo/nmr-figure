@@ -3,7 +3,8 @@
  * 図に付けたピーク値ラベルを、ppm と高さの表にして、Excel や文章に持ち出せるようにする。
  */
 import { tr } from '../i18n';
-import type { NmrDocument } from '../state/types';
+import type { NmrDocument, SiOptions } from '../state/types';
+import { readPickedLines, type PickedLines } from './multiplet';
 import { snapToPeak } from './spectrum';
 
 export interface PeakRow {
@@ -46,3 +47,32 @@ export function peakTableText(rows: PeakRow[], decimals: number): string {
 export function peakValuesText(rows: PeakRow[], decimals: number): string {
   return rows.map((r) => r.ppm.toFixed(decimals)).join(', ');
 }
+
+export interface PickedCoupling extends PickedLines {
+  layerId: string;
+  nucleus: string;
+  /** 選んだピーク (ppm の大きい順) */
+  rows: PeakRow[];
+}
+
+/** 選んだピーク値 (2 本以上、同じスペクトル) の間隔と結合定数。最初のピークのスペクトルのものだけ使う */
+export function pickedCoupling(doc: NmrDocument, dataMap: Record<string, Float32Array>, ids: string[]): PickedCoupling | null {
+  const first = doc.peakLabels.find((p) => ids.includes(p.id));
+  if (!first) return null;
+  const layer = doc.layers.find((l) => l.id === first.layerId);
+  const meta = layer && doc.spectra.find((s) => s.id === layer.spectrumId);
+  if (!meta) return null;
+  const rows = peakRows(doc, dataMap, first.layerId).filter((r) => ids.includes(r.id));
+  const r = readPickedLines(rows, meta.freqMHz);
+  return r && { ...r, layerId: first.layerId, nucleus: meta.nucleus, rows };
+}
+
+/** SI の書き方 (7.262 (dd, J = 8.0, 2.0 Hz))。一次で読めなければ間隔だけ */
+export function couplingText(c: PickedCoupling, si: Pick<SiOptions, 'hDecimals' | 'xDecimals' | 'jDecimals'>): string {
+  const hz = (v: number) => v.toFixed(si.jDecimals);
+  if (!c.mult) return `Δ = ${c.gaps.map(hz).join(', ')} Hz`;
+  return `${c.center.toFixed(ppmDecimals(c.nucleus, si))} (${c.mult}, J = ${c.J.map(hz).join(', ')} Hz)`;
+}
+
+/** SI の δ の小数桁 (¹H とそれ以外で別) */
+export const ppmDecimals = (nucleus: string, si: Pick<SiOptions, 'hDecimals' | 'xDecimals'>) => (nucleus === '1H' ? si.hDecimals : si.xDecimals);

@@ -3,6 +3,7 @@ import { setInspectorTab, useEditor, type InspectorTab } from '../state/store';
 import { HNumberPanel } from './HNumberPanel';
 import { ImpurityPanel, MarkerPanel } from './ImpurityPanel';
 import { IntegralPanel } from './IntegralPanel';
+import { CouplingFinder } from './CouplingFinder';
 import { PeakPanel } from './PeakPanel';
 import { Plot2dPanel } from './Plot2dPanel';
 import { ProcessingPanel } from './ProcessingPanel';
@@ -72,6 +73,7 @@ export function Inspector() {
             <IntegralPanel />
             <YieldPanel />
             <PeakPanel />
+            <CouplingFinder />
             <ImpurityPanel />
             <MarkerPanel />
             <HNumberPanel />

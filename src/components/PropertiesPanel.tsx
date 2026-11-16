@@ -15,11 +15,13 @@ import type { Annotation, Dash, FigureStyle } from '../state/types';
 import { titleText } from '../lib/layout';
 import { Check, ColorInput, NumberInput, Section, TextInput } from './inputs';
 import { RichHtml } from './RichText';
+import { CouplingBox, usePickedCoupling } from './CouplingBox';
 
 /** 選んだものの設定。only で、右のパネルのどのタブに出すものかを絞る (解析: 積分・ピーク値・マーカー / 図: それ以外) */
 export function PropertiesPanel({ only }: { only?: 'analysis' | 'figure' }) {
   const selection = useEditor((s) => s.selection);
   const doc = useEditor((s) => s.doc);
+  const coupling = usePickedCoupling();
   if (!selection) return null;
   const analysis = selection.kind === 'integral' || selection.kind === 'marker' || selection.kind === 'peakLabel';
   if ((only === 'analysis' && !analysis) || (only === 'figure' && analysis)) return null;
@@ -44,6 +46,7 @@ export function PropertiesPanel({ only }: { only?: 'analysis' | 'figure' }) {
             <RichHtml text={style.name} />
           </p>
         )}
+        {selection.kind === 'peakLabel' && (coupling ? <CouplingBox /> : <p className="hint">{tr('Shift を押しながら 2 本以上選ぶと、間隔と結合定数 (J) が出ます。')}</p>)}
         {selection.kind === 'marker' && (
           <>
             <label className="field">

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { integralValues } from '../lib/integrals';
 import { drawInChemDraw } from '../state/chemdraw';
 import { deleteSelection, edit, editAnnotationText, openStructureEditor, pasteAnnotation, reorderAnnotation, setIntegralValue, useEditor } from '../state/store';
+import { CouplingBox, usePickedCoupling } from './CouplingBox';
 import { NumberInput } from './inputs';
 import { IconButton } from './ui';
 
@@ -20,6 +21,7 @@ export function SelectionBar({ stageRef }: { stageRef: RefObject<HTMLElement | n
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [dragging, setDragging] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
+  const coupling = usePickedCoupling();
   const values = useMemo(() => (selection?.kind === 'integral' ? integralValues(doc, data).values : null), [selection, doc, data]);
 
   useEffect(() => {
@@ -77,7 +79,13 @@ export function SelectionBar({ stageRef }: { stageRef: RefObject<HTMLElement | n
     );
   } else if (selection.kind === 'peakLabel') {
     const p = doc.peakLabels.find((x) => x.id === selection.id);
-    body = (
+    body = coupling ? (
+      <>
+        <CouplingBox compact />
+        <span className="bar-sep" aria-hidden="true" />
+        {del}
+      </>
+    ) : (
       <>
         <span className="sel-label num">{tr('ピーク値')}{p ? ` ${p.ppm.toFixed(3)}` : ''}</span>
         {del}

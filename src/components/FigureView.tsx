@@ -17,6 +17,8 @@ import {
   fitY,
   fullRange,
   notify,
+  pickPeak,
+  pickedPeakIds,
   pointSpacing,
   select,
   setLayerScale,
@@ -216,7 +218,12 @@ export function FigureView({ svgRef }: { svgRef: React.RefObject<SVGSVGElement |
         capture();
         return;
       }
-      if (hitKind === 'peakLabel' || hitKind === 'integral') {
+      if (hitKind === 'peakLabel') {
+        // Shift (Ctrl) を押しながらで何本も選べる (選んだピークの間隔・結合定数を出す)
+        pickPeak(hitId, e.shiftKey || e.ctrlKey || e.metaKey);
+        return;
+      }
+      if (hitKind === 'integral') {
         select({ kind: hitKind, id: hitId });
         return;
       }
@@ -847,6 +854,7 @@ function PeakLabelHits({ scene }: { scene: Scene }) {
 function SelectionOverlay({ scene, selected, doc }: { scene: Scene; selected?: PlacedAnnotation; doc: NmrDocument }) {
   const selection = useEditor((s) => s.selection);
   const tool = useEditor((s) => s.tool);
+  const peakPicks = useEditor((s) => s.peakPicks);
   if (!selection) return null;
   if (selection.kind === 'integral') {
     const x = scene.integrals.find((i) => i.id === selection.id);
@@ -872,11 +880,19 @@ function SelectionOverlay({ scene, selected, doc }: { scene: Scene; selected?: P
     return m ? <MarkerSelection m={m} size={doc.figure.markerSize} tool={tool} /> : null;
   }
   if (selection.kind === 'peakLabel') {
-    const p = scene.peakLabels.find((x) => x.id === selection.id);
-    if (!p) return null;
-    const len = p.text.length * 7 + 4;
-    const y = p.anchor === 'end' ? p.ty : p.ty - len;
-    return <rect data-ui="sel" x={p.tx - 7} y={y} width={14} height={len} className="sel-outline" />;
+    // Shift で足したピークもいっしょに囲む
+    const ids = pickedPeakIds({ selection, peakPicks, doc });
+    return (
+      <g data-ui="sel">
+        {scene.peakLabels
+          .filter((p) => ids.includes(p.id))
+          .map((p) => {
+            const len = p.text.length * 7 + 4;
+            const y = p.anchor === 'end' ? p.ty : p.ty - len;
+            return <rect key={p.id} x={p.tx - 7} y={y} width={14} height={len} className="sel-outline" />;
+          })}
+      </g>
+    );
   }
   if (selection.kind === 'image') {
     const image = doc.figureImages.find((x) => x.id === selection.id);

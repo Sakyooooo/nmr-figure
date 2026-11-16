@@ -132,8 +132,19 @@ export const EN_PANELS2: Record<string, string> = {
   '{what}をコピーしました': 'Copied {what}',
   'コピーできませんでした: {message}': 'Could not copy: {message}',
   'ピーク値{v0} ({length})': 'Peak labels{v0} ({length})',
-  '「自動で拾う」で高いピークにまとめて付きます。ピーク値ツール (P) でクリックすると 1 本ずつ付け外しできます。':
-    '"Auto pick" labels the tall peaks at once. Click with the peak tool (P) to add or remove labels one at a time.',
+  '「自動で拾う」で高いピークにまとめて付きます。ピーク値ツール (P) でクリックすると 1 本ずつ付け外しできます。Shift を押しながらピーク値をクリックして 2 本以上選ぶと、間隔と結合定数 (J) が出ます。':
+    '"Auto pick" labels the tall peaks at once. Click with the peak tool (P) to add or remove labels one at a time. Shift-click two or more peak labels to see their spacings and coupling constants (J).',
+  'Shift を押しながら 2 本以上選ぶと、間隔と結合定数 (J) が出ます。': 'Shift-click two or more peaks to see their spacings and coupling constants (J).',
+  // CouplingBox.tsx (選んだピークの結合定数)
+  '隣どうしの間隔: {gaps} Hz': 'Spacings between neighbours: {gaps} Hz',
+  '{n} 本のピーク': '{n} peaks',
+  '選んだ {n} 本の結合定数': 'Coupling constants of {n} selected peaks',
+  間隔: 'Spacing',
+  外側の幅: 'outer width',
+  '一次の多重線としては読めませんでした (線が足りない・高さの比が合わない)。間隔だけ出しています':
+    'Could not read this as a first-order multiplet (lines missing or intensity ratios do not fit). Showing spacings only',
+  'SI の書き方でコピー': 'Copy in SI format',
+  コピー: 'Copy',
   '溶媒や不純物のピークも拾います。いらないものは表の × で消せます': 'Solvent and impurity peaks are picked too. Remove unwanted ones with × in the table',
   自動で拾う: 'Auto pick',
   'クリックで 1 本ずつ付け外し': 'Click to add or remove one at a time',
@@ -318,4 +329,14 @@ export const EN_PANELS2: Record<string, string> = {
   'この番号を外す': 'Remove this number',
   '番号を押すか、道具「H の番号」(N) で構造式の H をクリックして選び、ピークをクリックします。':
     'Press a number, or click an H on the structure with the H numbers tool (N), then click a peak.',
+  '結合 (J) を探す ({n})': 'Find couplings (J) ({n})',
+  '線の並びと高さの比 (1:1, 1:2:1, 1:3:3:1 …) から多重線を探します。線と線のあいだに別の信号が挟まっていても見つけます (¹³C の C–F など)。溶媒と不純物マーカーの所は除きます。候補をクリックすると線にピーク値を付けて選びます。':
+    'Finds multiplets from line spacings and intensity ratios (1:1, 1:2:1, 1:3:3:1 …), even when other signals lie between the lines (e.g. C–F in ¹³C). Solvent and impurity-marked peaks are skipped. Click a result to label and select its lines.',
+  '探す結合定数の範囲': 'Range of coupling constants to search',
+  '線 {n} 本・高さの比のずれ {fit}%。クリックで線を選びます': '{n} lines, intensity deviation {fit}%. Click to select the lines',
+  'まとめてコピー': 'Copy all',
+  '同じ高さの別々の信号 2 本を d と読むこともあります。図で確かめてください (? はほかの線とも組になりうる d)。':
+    'Two separate signals of the same height can be read as a d. Check them on the figure (? marks a d whose lines could pair with other lines too).',
+  'この線はほかの線とも d になりえます ({n} 通り)': 'These lines could also form a d with other lines ({n} ways)',
+  'この範囲には見つかりませんでした。J の範囲を広げるか、拡大している所を変えてみてください。': 'None found in this range. Widen the J range or change the zoomed region.',
 };

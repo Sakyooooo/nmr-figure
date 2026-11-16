@@ -6,7 +6,7 @@ import { tr } from '../i18n';
 import { useMemo, useState } from 'react';
 import { useSync } from '../state/deltaSync';
 import { peakRows, peakTableText, peakValuesText } from '../lib/peaks';
-import { autoPeakLabels, clearPeakLabels, deletePeakLabel, edit, importDeltaPeaks, notify, select, setTool, useEditor } from '../state/store';
+import { autoPeakLabels, clearPeakLabels, deletePeakLabel, edit, importDeltaPeaks, notify, pickPeak, pickedPeakIds, setTool, useEditor } from '../state/store';
 import type { FigureStyle } from '../state/types';
 import { Check, NumberInput, Section } from './inputs';
 
@@ -17,6 +17,8 @@ export function PeakPanel() {
   // Delta と同期しているときは自動で入るので、取り込みのボタンは出さない
   const synced = useSync((s) => !!activeLayerId && !!s.links[activeLayerId] && s.links[activeLayerId].status !== 'duplicate');
   const selection = useEditor((s) => s.selection);
+  const peakPicks = useEditor((s) => s.peakPicks);
+  const picked = useMemo(() => pickedPeakIds({ selection, peakPicks, doc }), [selection, peakPicks, doc]);
   const [threshold, setThreshold] = useState(5);
   const [visibleOnly, setVisibleOnly] = useState(true);
   const layer = doc.layers.find((l) => l.id === activeLayerId);
@@ -45,7 +47,7 @@ export function PeakPanel() {
       id="analysis-peak"
       defaultOpen={false}
       title={tr('ピーク値{v0} ({length})', { v0: layer.label ? ` — ${layer.label}` : '', length: rows.length })}
-      help={tr('「自動で拾う」で高いピークにまとめて付きます。ピーク値ツール (P) でクリックすると 1 本ずつ付け外しできます。')}
+      help={tr('「自動で拾う」で高いピークにまとめて付きます。ピーク値ツール (P) でクリックすると 1 本ずつ付け外しできます。Shift を押しながらピーク値をクリックして 2 本以上選ぶと、間隔と結合定数 (J) が出ます。')}
     >
       <div className="row wrap">
         <button
@@ -102,8 +104,8 @@ export function PeakPanel() {
                 {rows.map((r) => (
                   <tr
                     key={r.id}
-                    className={selection?.kind === 'peakLabel' && selection.id === r.id ? 'selected' : ''}
-                    onClick={() => select({ kind: 'peakLabel', id: r.id })}
+                    className={picked.includes(r.id) ? 'selected' : ''}
+                    onClick={(e) => pickPeak(r.id, e.shiftKey || e.ctrlKey || e.metaKey)}
                   >
                     <td className="nowrap">{r.ppm.toFixed(f.peakLabelDecimals)}</td>
                     <td className="nowrap">{r.relative.toFixed(1)}</td>
@@ -124,6 +126,7 @@ export function PeakPanel() {
               </tbody>
             </table>
           </div>
+          {rows.length >= 2 && picked.length < 2 && <p className="hint">{tr('Shift を押しながら 2 本以上選ぶと、間隔と結合定数 (J) が出ます。')}</p>}
           <div className="row wrap">
             <button onClick={() => copy(peakTableText(rows, f.peakLabelDecimals), tr('表'))} title={tr('Excel に貼れるタブ区切り')}>
               {tr('表をコピー')}

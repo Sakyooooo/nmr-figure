@@ -65,6 +65,8 @@ interface EditorState {
   activeMarkerStyleId: string | null;
   /** 道具「H の番号」で選んだ構造式の H (このあとクリックしたピークにその番号を付ける) */
   activeH: { imageId: string; key: string } | null;
+  /** Shift を押してクリックで足した、選んでいるピーク値 (結合定数を読む)。selection のピーク値が入っているときだけ使う */
+  peakPicks: string[];
   settings: Settings;
   fileHandle: FileHandle | null;
   projectName: string | null;
@@ -108,6 +110,7 @@ export const useEditor = create<EditorState>(() => ({
   activeLayerId: null,
   activeMarkerStyleId: null,
   activeH: null,
+  peakPicks: [],
   settings: loadSettings(),
   fileHandle: null,
   projectName: null,
@@ -245,6 +248,53 @@ export function select(selection: Selection) {
   const tab = selection ? (selection.kind === 'integral' || selection.kind === 'peakLabel' || selection.kind === 'marker' ? 'analysis' : 'figure') : null;
   set(tab ? { selection, inspectorTab: tab } : { selection });
 }
+
+/** 選んでいるピーク値 (Shift で足したものも)。ピーク値を選んでいなければ空 */
+export function pickedPeakIds(s: Pick<EditorState, 'selection' | 'peakPicks' | 'doc'>): string[] {
+  if (s.selection?.kind !== 'peakLabel') return [];
+  const id = s.selection.id;
+  const ids = s.peakPicks.includes(id) ? s.peakPicks : [id];
+  return ids.filter((x) => s.doc.peakLabels.some((p) => p.id === x));
+}
+
+/** ピーク値を選ぶ。add (Shift) なら今の選びに足す・外す */
+export function pickPeak(id: string, add: boolean) {
+  const s = get();
+  const layerOf = (x: string) => s.doc.peakLabels.find((p) => p.id === x)?.layerId;
+  const now = pickedPeakIds(s);
+  // 結合定数は 1 つのスペクトルの中で読むので、ほかのスペクトルのピークを足したら選び直す
+  if (!add || (now.length > 0 && layerOf(now[0]) !== layerOf(id))) {
+    set({ peakPicks: [id] });
+    select({ kind: 'peakLabel', id });
+    return;
+  }
+  const next = now.includes(id) ? now.filter((x) => x !== id) : [...now, id];
+  set({ peakPicks: next });
+  select(next.length ? { kind: 'peakLabel', id: next.includes(id) ? id : next[next.length - 1] } : null);
+}
+
+/**
+ * 見つけた多重線の線を選ぶ (表示 ppm)。ピーク値のない線には付けて (元に戻すで一度に消える)、全部を選ぶ
+ */
+export function pickLines(layerId: string, ppms: number[]) {
+  const { doc } = get();
+  const layer = doc.layers.find((l) => l.id === layerId);
+  const meta = layer && doc.spectra.find((x) => x.id === layer.spectrumId);
+  if (!meta || !ppms.length) return;
+  const tol = pointSpacing(meta) * 1.5;
+  const raws = ppms.map((p) => p - meta.refOffset);
+  const missing = raws.filter((r) => !doc.peakLabels.some((x) => x.layerId === layerId && Math.abs(x.ppm - r) <= tol));
+  if (missing.length)
+    edit((d) => {
+      for (const ppm of missing) d.peakLabels.push({ id: crypto.randomUUID(), layerId, ppm });
+    });
+  const labels = get().doc.peakLabels.filter((x) => x.layerId === layerId);
+  const ids = raws.map((r) => labels.reduce<PeakLabelLike | null>((b, x) => (Math.abs(x.ppm - r) <= tol && (!b || Math.abs(x.ppm - r) < Math.abs(b.ppm - r)) ? x : b), null)?.id).filter((x): x is string => !!x);
+  if (!ids.length) return;
+  set({ peakPicks: ids });
+  select({ kind: 'peakLabel', id: ids[0] });
+}
+type PeakLabelLike = { id: string; ppm: number };
 
 export type InspectorTab = 'analysis' | 'figure' | 'record';
 export function setInspectorTab(tab: InspectorTab) {
@@ -466,6 +516,7 @@ export function loadDocument(
     activeLayerId: doc.layers[0]?.id ?? null,
     activeMarkerStyleId: null,
     activeH: null,
+    peakPicks: [],
     projectName: name,
     fileHandle: handle,
     tool: 'select',
@@ -821,7 +872,11 @@ export function deleteSelection() {
   edit((d) => {
     if (selection.kind === 'annotation') d.annotations = d.annotations.filter((a) => a.id !== selection.id);
     if (selection.kind === 'marker') d.markers = d.markers.filter((m) => m.id !== selection.id);
-    if (selection.kind === 'peakLabel') d.peakLabels = d.peakLabels.filter((p) => p.id !== selection.id);
+    if (selection.kind === 'peakLabel') {
+      // Shift で何本も選んでいれば、選んだものをまとめて消す
+      const ids = pickedPeakIds(get());
+      d.peakLabels = d.peakLabels.filter((p) => !ids.includes(p.id) && p.id !== selection.id);
+    }
     if (selection.kind === 'integral') d.integrals = d.integrals.filter((x) => x.id !== selection.id);
     if (selection.kind === 'image') {
       d.figureImages = d.figureImages.filter((x) => x.id !== selection.id);

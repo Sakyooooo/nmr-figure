@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readJdf } from './jdf';
-import { analyzeMultiplet, jTree } from './multiplet';
+import { analyzeMultiplet, jTree, readPickedLines } from './multiplet';
 
 const FREQ = 400;
 // 0.1 Hz 刻み相当の細かい軸 (4〜2 ppm)
@@ -85,5 +85,45 @@ describe.skipIf(!existsSync(sample))('実データの多重線', () => {
   it('3.58 は d (J ≈ 10.4 Hz)、3.67 は t', () => {
     expect(analyzeMultiplet(data, m, 3.62, 3.53, m.freqMHz)).toMatchObject({ mult: 'd' });
     expect(analyzeMultiplet(data, m, 3.72, 3.635, m.freqMHz)).toMatchObject({ mult: 't' });
+  });
+});
+
+describe('選んだピークの結合定数', () => {
+  const MHz = 400;
+  // 高 ppm 側の線から Hz の位置と高さで線を作る
+  const lines = (at: number, hz: number[], h: number[]) => hz.map((x, i) => ({ ppm: at - x / MHz, height: h[i] }));
+
+  it('2 本: 間隔がそのまま J (d)', () => {
+    const r = readPickedLines(lines(7.3, [0, 8.2], [1, 0.9]), MHz)!;
+    expect(r.gaps[0]).toBeCloseTo(8.2, 6);
+    expect(r.mult).toBe('d');
+    expect(r.J[0]).toBeCloseTo(8.2, 6);
+  });
+
+  it('1:2:1 の 3 本は t、中心は真ん中の線', () => {
+    const r = readPickedLines(lines(1.25, [0, 7.1, 14.2], [1, 2, 1]), MHz)!;
+    expect(r.mult).toBe('t');
+    expect(r.J[0]).toBeCloseTo(7.1, 1);
+    expect(r.center).toBeCloseTo(1.25 - 7.1 / MHz, 6);
+    expect(r.span).toBeCloseTo(14.2, 6);
+  });
+
+  it('4 本の dd (J = 8.0, 2.0 Hz)、選んだ順はばらばらでもよい', () => {
+    const ls = lines(7.0, [0, 2, 8, 10], [1, 1, 1, 1]);
+    const r = readPickedLines([ls[2], ls[0], ls[3], ls[1]], MHz)!;
+    expect(r.gaps.map((g) => Math.round(g * 10) / 10)).toEqual([2, 6, 2]);
+    expect(r.mult).toBe('dd');
+    expect(r.J.map((j) => Math.round(j * 10) / 10)).toEqual([8, 2]);
+  });
+
+  it('一次で読めない並びは間隔だけ (mult は null)', () => {
+    const r = readPickedLines(lines(3.0, [0, 3, 11], [1, 1, 1]), MHz)!;
+    expect(r.mult).toBeNull();
+    expect(r.gaps.map((g) => Math.round(g))).toEqual([3, 8]);
+  });
+
+  it('1 本だけ・周波数がないときは読まない', () => {
+    expect(readPickedLines(lines(3.0, [0], [1]), MHz)).toBeNull();
+    expect(readPickedLines(lines(3.0, [0, 5], [1, 1]), 0)).toBeNull();
   });
 });

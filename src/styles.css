@@ -432,6 +432,16 @@ details.sub[open] {
 .unit {
   color: var(--muted);
 }
+/* 選んだピークの間隔と結合定数 */
+.coupling-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-subtle);
+}
 
 .candidates {
   list-style: none;

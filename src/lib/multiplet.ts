@@ -187,3 +187,34 @@ function groupJ(js: number[]): { value: number; count: number }[] {
   }
   return groups.map((g) => ({ value: g.sum / g.count, count: g.count }));
 }
+
+export interface PickedLines {
+  /** 隣どうしの間隔 (Hz、高 ppm 側から) */
+  gaps: number[];
+  /** 外側の線どうしの幅 (Hz) */
+  span: number;
+  /** 一次の多重線として読めたとき: d, t, dd … と J (Hz、大きい順)。読めなければ null */
+  mult: string | null;
+  J: number[];
+  /** 化学シフト (表示 ppm)。読めたら木の中心、読めなければ強度の重心 */
+  center: number;
+}
+
+/**
+ * 選んだピーク (線) から結合定数を読む (本人の希望 2026-11-16)。
+ * 線は手で選んだものだけを使う (範囲の中を拾い直さない)。高さは強度の比に使う
+ */
+export function readPickedLines(lines: Line[], freqMHz: number): PickedLines | null {
+  const ls = [...lines].sort((a, b) => b.ppm - a.ppm);
+  if (ls.length < 2 || !(freqMHz > 0)) return null;
+  const pos = ls.map((l) => (ls[0].ppm - l.ppm) * freqMHz);
+  const gaps = pos.slice(1).map((p, i) => p - pos[i]);
+  const heights = ls.map((l) => (l.height > 0 ? l.height : 0));
+  const total = heights.reduce((a, b) => a + b, 0);
+  const centroid = total > 0 ? ls.reduce((s, l, i) => s + l.ppm * heights[i], 0) / total : (ls[0].ppm + ls[ls.length - 1].ppm) / 2;
+  const base = { gaps, span: pos[pos.length - 1], center: centroid };
+  const tree = ls.length <= 24 && total > 0 ? jTree(pos, heights) : null;
+  if (!tree) return { ...base, mult: null, J: [] };
+  const groups = groupJ(tree.J);
+  return { ...base, center: ls[0].ppm - tree.center / freqMHz, mult: groups.map((g) => NAMES[g.count] ?? `${g.count + 1}`).join(''), J: groups.map((g) => g.value) };
+}
