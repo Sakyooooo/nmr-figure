@@ -30,7 +30,7 @@ const SHOTS = [
   ['export-menu-1440', 'spectra', 1440, 900, `document.querySelector('.topbar [aria-label="書き出し"], .topbar [aria-label="Export"]').click()`],
   ['figure-tab-1440', 'spectra', 1440, 900, `document.querySelector('#inspector-tab-figure').click()`],
   ['chemdraw-1440', 'chemdraw', 1440, 900],
-  ['chemdraw-onboarding-1440', 'onboarding', 1440, 900, `document.querySelectorAll('dialog.onboarding .onboarding-dots button')[4].click()`],
+  ['chemdraw-tour-1440', 'tour', 1440, 900, `for (let i = 0; i < 2; i++) document.querySelector('.tour-foot .btn.primary').click()`],
   ['chemdraw-settings-1440', 'spectra', 1440, 900, `document.querySelector('.topbar [aria-label^="設定"], .topbar [aria-label^="Settings"]').click()`],
   ['chemdraw-export-1440', 'chemdraw', 1440, 900, `document.querySelector('.topbar [aria-label="書き出し"], .topbar [aria-label="Export"]').click()`],
   ['2d-1440', '2d', 1440, 900],
@@ -39,6 +39,8 @@ const SHOTS = [
   ['home-1024', 'home', 1024, 768],
   ['onboarding-1440', 'onboarding', 1440, 900],
   ['onboarding-800', 'onboarding', 800, 900],
+  ['tour-1440', 'tour', 1440, 900],
+  ['tour-800', 'tour', 800, 900],
 ];
 
 const browsers = [

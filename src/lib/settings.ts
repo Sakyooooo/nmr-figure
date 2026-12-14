@@ -29,6 +29,8 @@ export interface Settings {
     lang: LangSetting;
     /** 初めて開いたときの使い方の説明を見終わった (閉じた) */
     onboardingDone: boolean;
+    /** 初めて図を開いたときの、編集画面の使い方の説明を見終わった (閉じた) */
+    editorTourDone: boolean;
     /** 構造式を描くソフト。null はまだ決めていない (初めて構造式ボタンを押したときに聞く) */
     structureTool: StructureTool | null;
     /** 画面の色。system は OS の「アプリの色」に合わせる (lib/theme.ts)。図と印刷はいつも白い紙 */
@@ -100,7 +102,7 @@ export function defaultSettings(): Settings {
     templates: [],
     defaultTemplateId: null,
     sendUsage: true,
-    ui: { leftOpen: true, rightOpen: true, homeSort: { key: 'date', desc: true }, lang: 'auto', onboardingDone: false, structureTool: null, theme: 'system' },
+    ui: { leftOpen: true, rightOpen: true, homeSort: { key: 'date', desc: true }, lang: 'auto', onboardingDone: false, editorTourDone: false, structureTool: null, theme: 'system' },
   };
 }
 

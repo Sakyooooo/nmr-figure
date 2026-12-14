@@ -13,6 +13,8 @@
   /* ダイアログなどの後ろを暗くする幕 */
   --scrim: rgba(26, 30, 35, 0.32);
   --scrim-light: rgba(26, 30, 35, 0.24);
+  /* 使い方の説明の幕 (説明する所だけ明るく抜くので、ダイアログより濃く) */
+  --tour-scrim: rgba(15, 23, 32, 0.62);
   color-scheme: light;
   font: var(--type-body);
   color: var(--color-text-primary);
@@ -22,6 +24,7 @@
 :root[data-theme='dark'] {
   --scrim: rgba(0, 0, 0, 0.55);
   --scrim-light: rgba(0, 0, 0, 0.45);
+  --tour-scrim: rgba(0, 0, 0, 0.7);
 }
 
 * {

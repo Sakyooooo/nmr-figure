@@ -64,11 +64,11 @@ export function Home() {
         <h1>NMR Figure Editor</h1>
         <FolderStatus />
         <div className="spacer" />
-        <button className="btn ghost" onClick={openOnboarding} title={tr('初めて開いたときの使い方の説明を、もう一度見る')}>
+        <button className="btn ghost" data-tour="help" onClick={openOnboarding} title={tr('初めて開いたときの使い方の説明を、もう一度見る')}>
           <Icon name="book-open" size={16} />
           {tr('使い方')}
         </button>
-        <button className="btn" onClick={() => void openDialog('new')}>
+        <button className="btn" data-tour="open" onClick={() => void openDialog('new')}>
           <Icon name="folder-open" size={16} />
           {tr('ファイルを開く')}
         </button>
@@ -83,7 +83,7 @@ export function Home() {
       {lib.experiments.length > 0 && <Filters />}
 
       <div className="home-body">
-        <main className="home-list">
+        <main className="home-list" data-tour="list">
           {lib.status === 'ready' && !lib.experiments.length && <p className="hint pad">{tr('このフォルダには .jdf も TopSpin の測定もありません。')}</p>}
           {lib.experiments.length > 0 && !list.length && <p className="hint pad">{tr('条件に合う実験はありません。')}</p>}
           {groups.map((g) => (
@@ -113,7 +113,7 @@ export function Home() {
             </details>
           )}
         </main>
-        <aside className="home-detail">
+        <aside className="home-detail" data-tour="detail">
           {focusedFigure ? <FigureDetail key={focusedFigure.id} figure={focusedFigure} /> : focusedM && focused ? <Detail m={focusedM} e={focused} /> : <Welcome />}
         </aside>
       </div>
@@ -128,7 +128,7 @@ function FolderStatus() {
   // 拒否が覚えられているときは、押しても許可のダイアログが出ないので選び直してもらう
   const denied = folderPermission === 'denied';
   return (
-    <div className="folder">
+    <div className="folder" data-tour="folder">
       {status === 'loading' && <span className="muted">{tr('読み込み中…')}</span>}
       {status === 'no-folder' && (
         <button className="btn primary" onClick={() => void pickFolder()}>

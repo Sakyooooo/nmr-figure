@@ -10,7 +10,7 @@ import { restoreWork, startAutoSave } from './state/autosave';
 import { startDeltaSync } from './state/deltaSync';
 import { startUsageCount } from './state/usage';
 import { openWordFigureFromUrl } from './state/wordFigure';
-import { openOnboarding } from './components/Onboarding';
+import { openOnboarding, setAutoEditorTour } from './components/Onboarding';
 import { startFileLaunch } from './state/launch';
 import { adoptDataFolder, initLibrary, loadLibraryFiles, useLibrary } from './state/library';
 import type { DirLike } from './state/bruker';
@@ -55,6 +55,8 @@ void restoreWork().finally(() => {
   // 初めて開いたときは使い方の説明を出す (開発の画面の見本 ?demo=… では、demo=onboarding のときだけ)
   const demo = import.meta.env.DEV ? new URLSearchParams(location.search).get('demo') : null;
   if ((demo === null && !fromWord && !useEditor.getState().settings.ui.onboardingDone) || demo === 'onboarding') openOnboarding();
+  // 編集画面の説明は初めて図を開いたときに出る。見本では demo=tour のときだけ
+  if (demo !== null) setAutoEditorTour(false);
   if (import.meta.env.DEV) void openDemo();
 });
 
@@ -86,6 +88,7 @@ async function openDemo() {
     if (first) useLibrary.setState({ focus: first.key });
   }
   useEditor.setState({ screen: demo === 'home' || demo === 'onboarding' ? 'home' : 'editor' });
+  if (demo === 'tour') setTimeout(openOnboarding, 300);
   if (demo === 'palette') window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
   if (demo === 'integral') useEditor.setState({ tool: 'integral' });
   if (demo === 'text') {

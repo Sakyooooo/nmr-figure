@@ -25,7 +25,7 @@ Word / PowerPoint 用の図を作るブラウザアプリです。反応の経�
 
 ### 使い方の説明・言語 (English)
 
-- 初めて開いたときに、使い方の説明 (5 枚) が出ます。あとからはホーム画面の「使い方」、設定、操作を探す (Ctrl+K) から見直せます。
+- 初めて開いたときと、初めて図を開いたときに、使い方の説明が出ます。周りが暗くなり、説明している所だけが明るく見えます (→ ← で前後、Esc で閉じる)。あとからはホーム画面の「使い方」、設定、操作を探す (Ctrl+K) から見直せます。
 - 画面は日本語と英語に対応しています。ふだんはブラウザの言語に合わせ (日本語以外は英語)、説明の 1 枚目か設定の「Language / 言語」で切り替えられます。
 - The app is available in English. It follows your browser language; switch it on the first page of the guide or in Settings → "Language / 言語".
 

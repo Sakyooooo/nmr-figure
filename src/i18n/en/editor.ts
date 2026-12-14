@@ -156,7 +156,7 @@ export const EN_EDITOR: Record<string, string> = {
   設定: 'Settings',
   '設定 (研究室の基準値・自作の不純物・PNG の解像度)': 'Settings (lab reference values, custom impurities, PNG resolution)',
   'タッチでの操作 (使い方)': 'Touch gestures (help)',
-  '使い方の説明 (初めて開いたときの 5 枚)': 'Getting-started guide (5 pages)',
+  '使い方の説明 (今の画面)': 'Getting-started guide (this screen)',
   '言語: 日本語 / English': 'Language: 日本語 / English',
   '画面の色: ライトにする': 'Appearance: switch to light',
   '画面の色: ダークにする': 'Appearance: switch to dark',

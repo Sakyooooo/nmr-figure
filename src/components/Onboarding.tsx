@@ -1,142 +1,307 @@
 /**
- * 初めて開いたときの使い方の説明 (6 枚)。閉じると settings.ui.onboardingDone を覚えて、次からは出さない。
- * ホーム画面の「使い方」・設定・操作を探す (Ctrl+K) から、いつでも見直せる。
- * 1 枚目で言語 (日本語 / English) を選べる (英語を使う人が最初に見る画面なので)。
+ * 初めて開いたときの使い方の説明 (本人の希望 2026-12-10「計算ノートに入れたような、周りを暗くして説明箇所を目立たせる初回説明」)。
+ * 画面全体を暗くし、説明する部品だけを明るく抜いて、その横に説明を出す。
+ * - ホーム画面: 初めて開いたとき (settings.ui.onboardingDone)。1 枚目で言語 (日本語 / English) を選べる
+ * - 編集画面: 初めて図を開いたとき (settings.ui.editorTourDone)。タッチの説明が出ているときは、閉じてから
+ * ホーム画面の「使い方」・設定・操作を探す (Ctrl+K) から、今の画面の説明をいつでも見直せる。
+ * 画面に無い部品 (閉じたパネル・同期していないときの同期の札など) の説明は飛ばす。
  * 書くのは本当にある操作だけ (以前、見本に無い操作を描いてしまったことがある)。
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { tr, trk, useLang } from '../i18n';
 import { setupChemDrawLink, useChemDrawLink } from '../state/chemdraw';
-import { setLanguage, setOnboardingDone, useEditor } from '../state/store';
+import { setEditorTourDone, setLanguage, setOnboardingDone, useEditor } from '../state/store';
 
-export const useOnboarding = create<{ open: boolean }>(() => ({ open: false }));
+type TourKind = 'home' | 'editor';
 
+export const useOnboarding = create<{ open: TourKind | null }>(() => ({ open: null }));
+
+/** 今の画面 (ホーム / 編集) の説明を出す */
 export function openOnboarding() {
-  useOnboarding.setState({ open: true });
+  const s = useEditor.getState();
+  const editor = s.screen === 'editor' && (s.doc.layers.length > 0 || !!s.doc.plot2d);
+  useOnboarding.setState({ open: editor ? 'editor' : 'home' });
 }
 
-const STEPS: { title: string; text: string; art: () => ReactNode; chemdraw?: boolean }[] = [
+/** 開発の画面の見本 (?demo=…) では、編集画面の説明を勝手に出さない */
+let autoEditorTour = true;
+export function setAutoEditorTour(on: boolean) {
+  autoEditorTour = on;
+}
+
+interface TourStep {
+  /** 明るく抜く部品 (CSS セレクタ)。無ければ画面の真ん中に説明だけ */
+  target?: string;
+  title: string;
+  text: string;
+  extra?: () => ReactNode;
+}
+
+const HOME_STEPS: TourStep[] = [
   {
     title: trk('NMR Figure Editor へようこそ'),
     text: trk('JEOL Delta (.jdf)・Bruker TopSpin のスペクトルから、Word・PowerPoint に貼るきれいな図を作ります。データは外に送らず、このパソコンの中だけで扱います。開発者には、開いた回数と編集した回数だけを送ります (設定で止められます)。'),
-    art: ArtWelcome,
+    extra: LanguageChoice,
   },
   {
+    target: '[data-tour=folder]',
     title: trk('データフォルダを選ぶ'),
-    text: trk('ホーム画面で「データフォルダを選ぶ」を押し、.jdf (または TopSpin のデータ) の入ったフォルダを選びます。測定日・サンプルごとに並び、ダブルクリックで開きます。チェックを付けてまとめて開くと、重ね書きになります。'),
-    art: ArtFolder,
+    text: trk('ここで .jdf (または TopSpin のデータ) の入ったフォルダを選びます。Chrome・Edge では選んだフォルダを覚えていて、次に開いたときも同じ一覧が出ます。'),
   },
   {
-    title: trk('図を作る'),
-    text: trk('下の道具で、ピーク値・積分・図形・文字を付けます。右のパネルで、不純物の候補や図に入れるもの・大きさを決めます。操作が見つからないときは Ctrl+K で名前から探せます。'),
-    art: ArtEdit,
+    target: '[data-tour=list]',
+    title: trk('測定の一覧'),
+    text: trk('測定日・サンプルごとに並びます。ダブルクリックで開きます。チェックを付けてまとめて開くと、重ね書きになります。'),
   },
   {
-    title: trk('Delta と行き来する'),
-    text: trk('ピーク値と積分は、開いた .jdf と自動で同期します (Delta で保存した中身もこちらに入ります)。保存すると図の入った .jdf になり、ダブルクリックすると Delta でも開けます。'),
-    art: ArtDelta,
+    target: '[data-tour=detail]',
+    title: trk('選んだ測定の詳細'),
+    text: trk('クリックした測定のスペクトルと測定条件が出ます。サンプルごとにメモ・タグ・反応式を残せます。'),
   },
   {
-    title: trk('ChemDraw で構造式を描く'),
-    text: trk('ChemDraw を使うなら、ここで連携を準備します (この PC で 1 回だけ)。構造式ボタンを押すと ChemDraw が開き、描いた内容が保存しなくてもそのまま図に入ります。使わないときは「次へ」で進めます。'),
-    art: ArtChemDraw,
-    chemdraw: true,
+    target: '[data-tour=open]',
+    title: trk('ファイルを開く'),
+    text: trk('フォルダの外のファイルや、保存した図はここから開きます。画面にドロップしても開けます。'),
   },
   {
-    title: trk('Word・PowerPoint に貼る'),
-    text: trk('「図をコピー」を押して貼り付けます。ベクターの図なので、拡大しても荒くなりません。PowerPoint では「図形に変換」すると、文字や線を直せます。'),
-    art: ArtPaste,
+    target: '[data-tour=help]',
+    title: trk('使い方はいつでも'),
+    text: trk('このボタンで、この説明をもう一度見られます。図を開くと、編集画面の説明も出ます。'),
   },
 ];
 
-export function Onboarding() {
+const EDITOR_STEPS: TourStep[] = [
+  {
+    target: '[data-tour=layers]',
+    title: trk('スペクトルの一覧'),
+    text: trk('開いたスペクトルが並びます。色・名前・表示を変えられます。.jdf を画面にドロップすると、重ねて足せます。'),
+  },
+  {
+    target: '[data-tour=tools]',
+    title: trk('道具'),
+    text: trk('下の道具で、ピーク値・積分・図形・文字を付けます。ボタンにマウスを載せると、名前と切り替えのキーが出ます。'),
+  },
+  {
+    target: '[data-tour=structure]',
+    title: trk('ChemDraw で構造式を描く'),
+    text: trk('このボタンで構造式を描いて図に置きます。ChemDraw を使うなら、ここで連携を準備します (この PC で 1 回だけ)。描いた内容が保存しなくてもそのまま図に入ります。'),
+    extra: ChemDrawLinkChoice,
+  },
+  {
+    target: '[data-tour=inspector]',
+    title: trk('右のパネル'),
+    text: trk('「解析」では積分・ピーク値・不純物の候補・結合 (J)・SI のテキストなど、「図」では図に入れるものや大きさ、「記録」では Delta との同期の記録を扱います。'),
+  },
+  {
+    target: '.topbar .file-menu',
+    title: trk('図の名前 (開く・保存)'),
+    text: trk('押すと、開く・保存・文献値からスペクトルを作る が出ます。保存すると図の入った .jdf になり、ダブルクリックすると Delta でも開けます。'),
+  },
+  {
+    target: '.topbar .sync-pill',
+    title: trk('Delta と同期'),
+    text: trk('ピーク値と積分は、開いた .jdf と自動で同期します (Delta で保存した中身もこちらに入ります)。押すと右の「記録」で詳しく見られます。'),
+  },
+  {
+    target: '.topbar .command-search',
+    title: trk('操作を探す'),
+    text: trk('操作が見つからないときは、Ctrl+K で名前から探せます。この説明も「使い方」で探すと、もう一度見られます。'),
+  },
+  {
+    target: '[data-tour=copy]',
+    title: trk('Word・PowerPoint に貼る'),
+    text: trk('「図をコピー」を押して貼り付けます。ベクターの図なので、拡大しても荒くなりません。PowerPoint では「図形に変換」すると、文字や線を直せます。'),
+  },
+];
+
+export function Onboarding({ blocked = false }: { blocked?: boolean }) {
   const open = useOnboarding((s) => s.open);
-  return open ? <OnboardingDialog /> : null;
+  const screen = useEditor((s) => s.screen);
+  // 編集画面の説明は、初めて図を開いたときに (タッチの説明や設定などが出ていない間に) 出す
+  const autoEditor = useEditor((s) => s.screen === 'editor' && (s.doc.layers.length > 0 || !!s.doc.plot2d) && !s.settings.ui.editorTourDone);
+  useEffect(() => {
+    if (!autoEditor || blocked || open || !autoEditorTour) return;
+    const t = setTimeout(() => useOnboarding.setState({ open: 'editor' }), 600);
+    return () => clearTimeout(t);
+  }, [autoEditor, blocked, open]);
+  // 説明の途中で画面が変わったら (ドロップで図を開いたなど)、その説明はやめる
+  const kind = open === 'home' ? (screen === 'home' ? 'home' : null) : open === 'editor' ? (screen === 'editor' ? 'editor' : null) : null;
+  if (!kind) return null;
+  return <Tour key={kind} kind={kind} />;
 }
 
-function OnboardingDialog() {
-  const [step, setStep] = useState(0);
-  const ref = useRef<HTMLDialogElement>(null);
+type Rect = { top: number; left: number; width: number; height: number };
+const PAD = 6;
+const GAP = 12;
+const TIP_W = 340;
+
+/** 部品の見えている範囲 (少し余白を付ける)。無い・隠れているときは null */
+function rectOf(sel: string | undefined): Rect | null {
+  if (!sel) return null;
+  const el = document.querySelector<HTMLElement>(sel);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  if (r.width === 0 || r.height === 0) return null;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  // 画面からはみ出す大きな枠は、見えている部分だけを囲む
+  const top = Math.max(r.top - PAD, 4);
+  const left = Math.max(r.left - PAD, 4);
+  const bottom = Math.min(r.bottom + PAD, vh - 4);
+  const right = Math.min(r.right + PAD, vw - 4);
+  if (bottom <= top || right <= left) return null;
+  return { top, left, width: right - left, height: bottom - top };
+}
+
+/** 説明の札の置き場所: 下 → 上 → 右 → 左 → (大きな枠なら) 枠の中の下のほう */
+function placeTip(r: Rect | null, tipH: number) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const w = Math.min(TIP_W, vw - 24);
+  const clampX = (x: number) => Math.max(12, Math.min(x, vw - w - 12));
+  const clampY = (y: number) => Math.max(12, Math.min(y, vh - tipH - 12));
+  if (!r) return { top: clampY((vh - tipH) / 2), left: clampX((vw - w) / 2), width: w };
+  if (r.top + r.height + GAP + tipH < vh - 8) return { top: r.top + r.height + GAP, left: clampX(r.left), width: w };
+  if (r.top - GAP - tipH > 8) return { top: r.top - GAP - tipH, left: clampX(r.left), width: w };
+  if (r.left + r.width + GAP + w < vw - 8) return { top: clampY(r.top), left: r.left + r.width + GAP, width: w };
+  if (r.left - GAP - w > 8) return { top: clampY(r.top), left: r.left - GAP - w, width: w };
+  return { top: clampY(r.top + r.height - tipH - 16), left: clampX(r.left + 16), width: w };
+}
+
+function Tour({ kind }: { kind: TourKind }) {
+  // 開いたときに画面にある部品の説明だけ (途中で数が変わらないように最初に決める)
+  const [steps] = useState(() => (kind === 'home' ? HOME_STEPS : EDITOR_STEPS).filter((s) => !s.target || rectOf(s.target)));
+  const [i, setI] = useState(0);
+  const [rect, setRect] = useState<Rect | null>(null);
+  const [tipH, setTipH] = useState(180);
+  const tipRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
+  const step = steps[i];
+  useLang((s) => s.lang); // 1 枚目で言語を変えたら説明も訳し直す
+
+  const finish = useCallback(() => {
+    if (kind === 'home') setOnboardingDone(true);
+    else setEditorTourDone(true);
+    useOnboarding.setState({ open: null });
+  }, [kind]);
+  const last = i === steps.length - 1;
+  const next = useCallback(() => (last ? finish() : setI((x) => x + 1)), [last, finish]);
+  const back = useCallback(() => setI((x) => Math.max(0, x - 1)), []);
+
+  const measure = useCallback(() => {
+    if (!step) return;
+    setRect(rectOf(step.target));
+    if (tipRef.current) setTipH(tipRef.current.offsetHeight);
+  }, [step]);
+
+  useLayoutEffect(() => {
+    if (!step) return;
+    if (step.target) document.querySelector<HTMLElement>(step.target)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    measure();
+  }, [step, measure]);
+
   useEffect(() => {
-    if (!ref.current?.open) ref.current?.showModal();
-    // showModal は最初のボタン (言語) に入るので、「次へ」に移す
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, true);
+    const t = setInterval(measure, 400); // 中身の読み込みやパネルの開閉で大きさが変わっても追いかける
+    return () => {
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, true);
+      clearInterval(t);
+    };
+  }, [measure]);
+
+  useEffect(() => {
     nextRef.current?.focus();
-  }, []);
-  const close = () => {
-    setOnboardingDone(true);
-    useOnboarding.setState({ open: false });
-  };
-  const last = step === STEPS.length - 1;
-  const next = () => (last ? close() : setStep(step + 1));
-  const back = () => setStep(Math.max(0, step - 1));
-  const s = STEPS[step];
-  const Art = s.art;
-  return (
-    <dialog
-      ref={ref}
-      className="modal onboarding"
-      aria-labelledby="onboarding-title"
-      onCancel={(e) => {
+  }, [i]);
+
+  // キーは説明が先に受け取り、後ろの画面の操作 (道具の切り替え・矢印で動かすなど) には渡さない
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // 説明の中から出した確認の窓 (ChemDraw の連携など) のキーはそのまま
+      if (e.target instanceof Element && e.target.closest('dialog[open]')) return;
+      e.stopPropagation();
+      if (e.key === 'Escape') {
         e.preventDefault();
-        close();
-      }}
-      onKeyDown={(e) => {
-        if (e.target instanceof HTMLSelectElement) return;
-        if (e.key === 'ArrowRight') next();
-        else if (e.key === 'ArrowLeft') back();
-      }}
-    >
-      <div className="onboarding-art" aria-hidden="true">
-        <Art />
-      </div>
-      <div className="onboarding-body">
-        <p className="onboarding-count">{tr('{n} / {total}', { n: step + 1, total: STEPS.length })}</p>
-        <h2 id="onboarding-title">{tr(s.title)}</h2>
-        <p>{tr(s.text)}</p>
-        {step === 0 && <LanguageChoice />}
-        {s.chemdraw && <ChemDrawLinkChoice />}
-      </div>
-      <footer className="onboarding-foot">
-        {!last && (
-          <button type="button" className="btn ghost" onClick={close}>
-            {tr('スキップ')}
-          </button>
-        )}
-        <div className="onboarding-dots" role="tablist" aria-label={tr('説明のページ')}>
-          {STEPS.map((x, i) => (
-            <button
-              key={x.title}
-              type="button"
-              role="tab"
-              aria-selected={i === step}
-              aria-label={tr('{n} 枚目: {title}', { n: i + 1, title: tr(x.title) })}
-              className={i === step ? 'on' : ''}
-              onClick={() => setStep(i)}
-            />
+        finish();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        next();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        back();
+      } else if (e.key === 'Tab') {
+        // フォーカスは説明の札の中だけで回す
+        const items = [...(tipRef.current?.querySelectorAll<HTMLElement>('button:not([disabled])') ?? [])];
+        if (!items.length) return;
+        e.preventDefault();
+        const at = items.indexOf(document.activeElement as HTMLElement);
+        items[(at + (e.shiftKey ? -1 : 1) + items.length) % items.length].focus();
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [finish, next, back]);
+
+  useEffect(() => {
+    if (!step) useOnboarding.setState({ open: null });
+  }, [step]);
+  if (!step) return null;
+  const tip = placeTip(rect, tipH);
+  const Extra = step.extra;
+
+  return (
+    <div className="tour" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">
+      {/* 暗い幕 (クリックしても後ろの画面には届かない)。説明する部品の所だけ角を丸めて抜く。
+          抜く部品が無い (ようこそ) ときも同じ幕で全体を暗くする */}
+      <svg className="tour-block" aria-hidden="true">
+        <defs>
+          <mask id="tour-mask">
+            <rect width="100%" height="100%" fill="#fff" />
+            {rect && <rect className="tour-cut" style={{ x: rect.left, y: rect.top, width: rect.width, height: rect.height }} rx={10} fill="#000" />}
+          </mask>
+        </defs>
+        <rect width="100%" height="100%" className="tour-scrim" mask="url(#tour-mask)" />
+      </svg>
+      {rect && <div className="tour-hole" style={{ top: rect.top, left: rect.left, width: rect.width, height: rect.height }} />}
+      <div ref={tipRef} className="tour-tip" style={{ top: tip.top, left: tip.left, width: tip.width }}>
+        <p className="tour-count">{tr('{n} / {total}', { n: i + 1, total: steps.length })}</p>
+        <h2 id="tour-title">{tr(step.title)}</h2>
+        <p id="tour-text">{tr(step.text)}</p>
+        {Extra && <Extra />}
+        <div className="tour-dots" aria-hidden="true">
+          {steps.map((s, k) => (
+            <span key={s.title} className={k === i ? 'on' : ''} />
           ))}
         </div>
-        <div className="spacer" />
-        {step > 0 && (
-          <button type="button" className="btn" onClick={back}>
-            {tr('戻る')}
+        <div className="tour-foot">
+          {!last && (
+            <button type="button" className="btn ghost sm" onClick={finish}>
+              {tr('スキップ')}
+            </button>
+          )}
+          <span className="spacer" />
+          {i > 0 && (
+            <button type="button" className="btn sm" onClick={back}>
+              {tr('戻る')}
+            </button>
+          )}
+          <button type="button" className="btn primary sm" onClick={next} ref={nextRef}>
+            {last ? tr('はじめる') : tr('次へ')}
           </button>
-        )}
-        <button type="button" className="btn primary" onClick={next} ref={nextRef}>
-          {last ? tr('はじめる') : tr('次へ')}
-        </button>
-      </footer>
-    </dialog>
+        </div>
+      </div>
+    </div>
   );
 }
 
-/** 言語を選ぶ (説明の 1 枚目)。どちらの言語でも読めるように、名前はそれぞれの言葉で出す */
+/** 言語を選ぶ (ホームの説明の 1 枚目)。どちらの言語でも読めるように、名前はそれぞれの言葉で出す */
 function LanguageChoice() {
   const lang = useLang((s) => s.lang);
   const setting = useEditor((s) => s.settings.ui.lang);
   return (
-    <div className="onboarding-lang">
+    <div className="tour-extra">
       <span className="muted">Language / 言語</span>
       <div className="segmented" role="group" aria-label="Language / 言語">
         <button type="button" className={lang === 'ja' ? 'on' : ''} aria-pressed={lang === 'ja'} onClick={() => setLanguage('ja')}>
@@ -155,158 +320,11 @@ function LanguageChoice() {
 function ChemDrawLinkChoice() {
   const ready = useChemDrawLink((s) => s.ready);
   return (
-    <div className="onboarding-lang">
-      <button type="button" className="btn" onClick={() => void setupChemDrawLink()}>
+    <div className="tour-extra">
+      <button type="button" className="btn sm" onClick={() => void setupChemDrawLink()}>
         {ready ? tr('ChemDraw と連携し直す') : tr('ChemDraw と連携する')}
       </button>
       {ready && <span className="muted">{tr('連携できています')}</span>}
     </div>
-  );
-}
-
-// ---------------------------------------------------------------- 絵 (色はデザイントークン)
-
-const W = 480;
-const H = 168;
-
-function Frame({ children }: { children: ReactNode }) {
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="onboarding-svg">
-      {children}
-    </svg>
-  );
-}
-
-/** 小さなスペクトル (x, y が左下、幅 w・高さ h) */
-function Spectrum({ x, y, w, h, color = 'var(--data-spectrum-1)' }: { x: number; y: number; w: number; h: number; color?: string }) {
-  const p = (fx: number, fy: number) => `${x + fx * w},${y - fy * h}`;
-  const d = `M${p(0, 0)} L${p(0.18, 0)} L${p(0.22, 0.55)} L${p(0.26, 0)} L${p(0.5, 0)} L${p(0.53, 0.95)} L${p(0.56, 0)} L${p(0.6, 0.35)} L${p(0.63, 0)} L${p(1, 0)}`;
-  return (
-    <>
-      <line x1={x} y1={y + 3} x2={x + w} y2={y + 3} className="art-axis" />
-      <path d={d} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" />
-    </>
-  );
-}
-
-function Arrow({ x1, x2, y }: { x1: number; x2: number; y: number }) {
-  return <path d={`M${x1} ${y} H${x2} M${x2 - 7} ${y - 6} L${x2} ${y} L${x2 - 7} ${y + 6}`} className="art-arrow" />;
-}
-
-function ArtWelcome() {
-  return (
-    <Frame>
-      <rect x={40} y={30} width={170} height={110} rx={10} className="art-card" />
-      <Spectrum x={58} y={118} w={134} h={70} />
-      <text x={125} y={24} className="art-label" textAnchor="middle">
-        .jdf
-      </text>
-      <Arrow x1={222} x2={262} y={85} />
-      <rect x={278} y={20} width={120} height={138} rx={6} className="art-page" />
-      <Spectrum x={292} y={82} w={92} h={40} />
-      {[98, 110, 122, 134].map((yy, i) => (
-        <line key={yy} x1={292} y1={yy} x2={i === 3 ? 350 : 384} y2={yy} className="art-textline" />
-      ))}
-    </Frame>
-  );
-}
-
-function ArtFolder() {
-  return (
-    <Frame>
-      <path d="M40 58 h44 l10 12 h70 a8 8 0 0 1 8 8 v58 a8 8 0 0 1 -8 8 h-124 a8 8 0 0 1 -8 -8 v-70 a8 8 0 0 1 8 -8 z" className="art-folder" />
-      <Arrow x1={190} x2={228} y={100} />
-      {[0, 1, 2].map((i) => (
-        <g key={i} transform={`translate(246 ${24 + i * 44})`}>
-          <rect width={200} height={36} rx={8} className="art-card" />
-          <rect x={10} y={11} width={14} height={14} rx={3} className={i === 1 ? 'art-check on' : 'art-check'} />
-          <rect x={34} y={10} width={50} height={16} rx={8} className="art-chip" />
-          <rect x={92} y={10} width={50} height={16} rx={8} className="art-chip" />
-          <line x1={150} y1={18} x2={188} y2={18} className="art-textline" />
-        </g>
-      ))}
-    </Frame>
-  );
-}
-
-function ArtEdit() {
-  return (
-    <Frame>
-      <rect x={30} y={14} width={300} height={140} rx={10} className="art-card" />
-      <Spectrum x={50} y={104} w={260} h={70} />
-      <text x={188} y={28} className="art-label" textAnchor="middle">
-        7.26
-      </text>
-      <line x1={188} y1={32} x2={188} y2={40} className="art-axis" />
-      <path d="M100 118 v6 h40 v-6" className="art-integral" />
-      <text x={120} y={138} className="art-label" textAnchor="middle">
-        1.00
-      </text>
-      <rect x={112} y={140} width={136} height={24} rx={12} className="art-dock" />
-      {[0, 1, 2, 3, 4].map((i) => (
-        <circle key={i} cx={130 + i * 25} cy={152} r={6} className={i === 1 ? 'art-tool on' : 'art-tool'} />
-      ))}
-      <rect x={346} y={14} width={110} height={140} rx={10} className="art-card" />
-      {[34, 54, 74, 94, 114].map((yy, i) => (
-        <line key={yy} x1={360} y1={yy} x2={i % 2 ? 420 : 442} y2={yy} className="art-textline" />
-      ))}
-    </Frame>
-  );
-}
-
-function ArtDelta() {
-  return (
-    <Frame>
-      <rect x={30} y={34} width={150} height={100} rx={10} className="art-card" />
-      <text x={105} y={56} className="art-label" textAnchor="middle">
-        NMR Figure Editor
-      </text>
-      <Spectrum x={48} y={118} w={114} h={44} />
-      <rect x={300} y={34} width={150} height={100} rx={10} className="art-card" />
-      <text x={375} y={56} className="art-label" textAnchor="middle">
-        Delta
-      </text>
-      <Spectrum x={318} y={118} w={114} h={44} color="var(--data-spectrum-2)" />
-      <path d="M190 74 H290 M283 68 L290 74 L283 80" className="art-arrow" />
-      <path d="M290 98 H190 M197 92 L190 98 L197 104" className="art-arrow" />
-      <rect x={220} y={112} width={40} height={48} rx={4} className="art-page" />
-      <text x={240} y={141} className="art-label" textAnchor="middle">
-        .jdf
-      </text>
-    </Frame>
-  );
-}
-
-/** 構造式 (六角形) → ChemDraw の窓 → 図 */
-function ArtChemDraw() {
-  const hex = (cx: number, cy: number, r: number) =>
-    Array.from({ length: 6 }, (_, i) => `${cx + r * Math.cos((Math.PI / 3) * i + Math.PI / 6)},${cy + r * Math.sin((Math.PI / 3) * i + Math.PI / 6)}`).join(' ');
-  return (
-    <Frame>
-      <rect x={40} y={24} width={150} height={120} rx={8} className="art-card" />
-      <rect x={40} y={24} width={150} height={20} rx={8} className="art-chip" />
-      <polygon points={hex(115, 94, 30)} fill="none" stroke="var(--data-spectrum-1)" strokeWidth={2.5} />
-      <line x1={141} y1={79} x2={168} y2={63} stroke="var(--data-spectrum-1)" strokeWidth={2.5} />
-      <Arrow x1={204} x2={248} y={92} />
-      <rect x={262} y={14} width={186} height={146} rx={6} className="art-page" />
-      <Spectrum x={280} y={132} w={150} h={70} />
-      <polygon points={hex(390, 50, 14)} fill="none" stroke="var(--data-spectrum-1)" strokeWidth={2} />
-    </Frame>
-  );
-}
-
-function ArtPaste() {
-  return (
-    <Frame>
-      <rect x={52} y={36} width={90} height={112} rx={8} className="art-card" />
-      <rect x={78} y={28} width={38} height={16} rx={4} className="art-chip" />
-      <Spectrum x={66} y={112} w={62} h={40} />
-      <Arrow x1={160} x2={204} y={92} />
-      <rect x={222} y={14} width={210} height={146} rx={6} className="art-page" />
-      <Spectrum x={242} y={100} w={170} h={62} />
-      {[118, 130, 142].map((yy, i) => (
-        <line key={yy} x1={242} y1={yy} x2={i === 2 ? 350 : 412} y2={yy} className="art-textline" />
-      ))}
-    </Frame>
   );
 }

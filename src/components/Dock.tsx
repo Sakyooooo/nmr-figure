@@ -66,7 +66,7 @@ export function Dock() {
         <IconButton icon="redo" label={tr('やり直す')} shortcut="Ctrl+Y" onClick={redo} disabled={!canRedo} className="tool" />
       </div>
       {/* 推移グラフでは道具は使わないので、元に戻す・やり直すだけ */}
-      <div className="bar" role="toolbar" aria-label={tr('道具')} hidden={onTrend}>
+      <div className="bar" role="toolbar" aria-label={tr('道具')} hidden={onTrend} data-tour="tools">
         {VIEW_TOOLS.filter((id) => usable(id)).map(toolButton)}
         {is2d && (
           <>
@@ -101,7 +101,7 @@ export function Dock() {
               <span className="tool-caret" aria-hidden="true" />
             </MenuButton>
             {toolButton('text')}
-            <IconButton icon="hexagon" label={tr('構造式を描いて置く')} onClick={() => void drawStructure()} disabled={onTrend} className="tool" />
+            <IconButton icon="hexagon" label={tr('構造式を描いて置く')} onClick={() => void drawStructure()} disabled={onTrend} className="tool" tour="structure" />
           </>
         )}
       </div>

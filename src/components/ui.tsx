@@ -16,6 +16,7 @@ export function IconButton({
   disabled,
   size = 'md',
   className = '',
+  tour,
 }: {
   icon: IconName;
   label: string;
@@ -25,10 +26,13 @@ export function IconButton({
   disabled?: boolean;
   size?: 'sm' | 'md';
   className?: string;
+  /** 使い方の説明で指す印 (Onboarding.tsx) */
+  tour?: string;
 }) {
   return (
     <button
       type="button"
+      data-tour={tour}
       className={`ibtn ${size}${pressed ? ' on' : ''} ${className}`}
       aria-label={shortcut ? `${label} (${shortcut})` : label}
       aria-pressed={pressed}

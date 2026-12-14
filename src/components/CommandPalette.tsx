@@ -271,7 +271,7 @@ function useCommands(svgRef: RefObject<SVGSVGElement | null>, onSettings: () => 
     { group: tr('編集'), label: tr('やり直す'), icon: 'redo', shortcut: 'Ctrl+Y', run: redo, enabled: canRedo },
     { group: tr('設定'), label: tr('設定 (研究室の基準値・自作の不純物・PNG の解像度)'), icon: 'settings', run: onSettings, enabled: true },
     { group: tr('設定'), label: tr('タッチでの操作 (使い方)'), icon: 'info', keywords: 'たぶれっと ゆび ヘルプ', run: onTouchHelp, enabled: true },
-    { group: tr('設定'), label: tr('使い方の説明 (初めて開いたときの 5 枚)'), icon: 'book-open', keywords: 'つかいかた ヘルプ help onboarding tutorial', run: openOnboarding, enabled: true },
+    { group: tr('設定'), label: tr('使い方の説明 (今の画面)'), icon: 'book-open', keywords: 'つかいかた ヘルプ help onboarding tutorial tour ガイド', run: openOnboarding, enabled: true },
     { group: tr('設定'), label: tr('言語: 日本語 / English'), icon: 'settings', keywords: 'げんご language english 英語', run: () => setLanguage(currentLang() === 'en' ? 'ja' : 'en'), enabled: true },
     {
       group: tr('設定'),

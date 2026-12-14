@@ -166,7 +166,7 @@ export default function App() {
           </div>
         )}
         {hasData && <ZoomControl zoom={paperWidth / w} />}
-        <aside className="float-panel left" aria-label={is2d ? tr('2D スペクトル') : tr('スペクトル')} hidden={!leftShown}>
+        <aside className="float-panel left" data-tour="layers" aria-label={is2d ? tr('2D スペクトル') : tr('スペクトル')} hidden={!leftShown}>
           {is2d ? (
             <Spectrum2dPanel />
           ) : (
@@ -176,7 +176,7 @@ export default function App() {
             </>
           )}
         </aside>
-        <aside className="float-panel right" aria-label={tr('右のパネル')} hidden={!rightShown}>
+        <aside className="float-panel right" data-tour="inspector" aria-label={tr('右のパネル')} hidden={!rightShown}>
           <Inspector />
         </aside>
         {hasData && <SelectionBar stageRef={stageRef} />}
@@ -193,7 +193,8 @@ export default function App() {
       {touchHelp && <TouchHelp onClose={() => setTouchHelp(false)} />}
       <PrintView svgRef={svgRef} />
       <DialogHost />
-      <Onboarding />
+      {/* 編集画面の説明は、タッチの説明・設定・操作を探す が出ていない間に */}
+      <Onboarding blocked={touchHelp || settingsOpen || paletteOpen || !!siImport} />
     </div>
   );
 }

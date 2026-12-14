@@ -128,22 +128,47 @@ export const EN_HOME: Record<string, string> = {
   わかった: 'Got it',
 
   // Onboarding.tsx (使い方の説明)
+  "ここで .jdf (または TopSpin のデータ) の入ったフォルダを選びます。Chrome・Edge では選んだフォルダを覚えていて、次に開いたときも同じ一覧が出ます。":
+    "Choose the folder that holds your .jdf files (or TopSpin data) here. Chrome and Edge remember the folder, so the same list appears next time.",
+  "測定の一覧":
+    "Experiment list",
+  "測定日・サンプルごとに並びます。ダブルクリックで開きます。チェックを付けてまとめて開くと、重ね書きになります。":
+    "Experiments are listed by date and sample. Double-click to open. Check several and open them together to overlay them.",
+  "選んだ測定の詳細":
+    "Selected experiment",
+  "クリックした測定のスペクトルと測定条件が出ます。サンプルごとにメモ・タグ・反応式を残せます。":
+    "Shows the spectrum and acquisition parameters of the experiment you click. You can keep notes, tags, and a reaction scheme for each sample.",
+  "フォルダの外のファイルや、保存した図はここから開きます。画面にドロップしても開けます。":
+    "Open files outside the folder and saved figures from here. You can also drop them onto the window.",
+  "使い方はいつでも":
+    "Help any time",
+  "このボタンで、この説明をもう一度見られます。図を開くと、編集画面の説明も出ます。":
+    "This button shows this guide again. When you open a figure, a guide to the editor appears too.",
+  "開いたスペクトルが並びます。色・名前・表示を変えられます。.jdf を画面にドロップすると、重ねて足せます。":
+    "Your open spectra are listed here. You can change their color, name, and visibility. Drop a .jdf onto the window to overlay it.",
+  "下の道具で、ピーク値・積分・図形・文字を付けます。ボタンにマウスを載せると、名前と切り替えのキーが出ます。":
+    "Use these tools to add peak labels, integrals, shapes, and text. Hover over a button to see its name and shortcut key.",
+  "このボタンで構造式を描いて図に置きます。ChemDraw を使うなら、ここで連携を準備します (この PC で 1 回だけ)。描いた内容が保存しなくてもそのまま図に入ります。":
+    "This button draws a structure and places it in the figure. If you use ChemDraw, set up the link here (once on this PC); what you draw goes straight into the figure without saving.",
+  "「解析」では積分・ピーク値・不純物の候補・結合 (J)・SI のテキストなど、「図」では図に入れるものや大きさ、「記録」では Delta との同期の記録を扱います。":
+    "\"Analysis\" covers integrals, peak labels, impurity candidates, couplings (J), SI text, and more. \"Figure\" sets what goes into the figure and its size. \"History\" shows the sync history with Delta.",
+  "図の名前 (開く・保存)":
+    "Figure name (open / save)",
+  "押すと、開く・保存・文献値からスペクトルを作る が出ます。保存すると図の入った .jdf になり、ダブルクリックすると Delta でも開けます。":
+    "Click for Open, Save, and Build a spectrum from literature values. Saving creates a .jdf with the figure inside, which also opens in Delta when double-clicked.",
+  "Delta と同期":
+    "Sync with Delta",
+  "ピーク値と積分は、開いた .jdf と自動で同期します (Delta で保存した中身もこちらに入ります)。押すと右の「記録」で詳しく見られます。":
+    "Peak labels and integrals sync automatically with the open .jdf (changes saved in Delta come back here too). Click to see details under \"History\" on the right.",
+  "操作が見つからないときは、Ctrl+K で名前から探せます。この説明も「使い方」で探すと、もう一度見られます。":
+    "Can’t find something? Press Ctrl+K to search commands by name. Search for \"guide\" to see this tour again.",
   'NMR Figure Editor へようこそ': 'Welcome to NMR Figure Editor',
   "JEOL Delta (.jdf)・Bruker TopSpin のスペクトルから、Word・PowerPoint に貼るきれいな図を作ります。データは外に送らず、このパソコンの中だけで扱います。開発者には、開いた回数と編集した回数だけを送ります (設定で止められます)。": "Make clean figures for Word and PowerPoint from JEOL Delta (.jdf) and Bruker TopSpin spectra. Your data never leaves this computer. Only the number of opens and edits is sent to the developer (you can turn this off in Settings).",
-  "ホーム画面で「データフォルダを選ぶ」を押し、.jdf (または TopSpin のデータ) の入ったフォルダを選びます。測定日・サンプルごとに並び、ダブルクリックで開きます。チェックを付けてまとめて開くと、重ね書きになります。": "On the home screen, click \"Choose data folder\" and pick the folder with your .jdf files (or TopSpin data). Experiments are listed by date and sample; double-click to open. Check several and open them together to overlay them.",
-  図を作る: 'Build the figure',
-  '下の道具で、ピーク値・積分・図形・文字を付けます。右のパネルで、不純物の候補や図に入れるもの・大きさを決めます。操作が見つからないときは Ctrl+K で名前から探せます。':
-    'Use the bottom toolbar to add peak labels, integrals, shapes, and text. The right panel handles impurity candidates, what goes into the figure, and its size. Can’t find something? Press Ctrl+K to search commands by name.',
-  'Delta と行き来する': 'Work back and forth with Delta',
-  'ピーク値と積分は、開いた .jdf と自動で同期します (Delta で保存した中身もこちらに入ります)。保存すると図の入った .jdf になり、ダブルクリックすると Delta でも開けます。':
-    'Peak labels and integrals sync automatically with the open .jdf (changes saved in Delta come back here too). Saving creates a .jdf with the figure inside, which also opens in Delta when double-clicked.',
   'Word・PowerPoint に貼る': 'Paste into Word or PowerPoint',
   '「図をコピー」を押して貼り付けます。ベクターの図なので、拡大しても荒くなりません。PowerPoint では「図形に変換」すると、文字や線を直せます。':
     'Click "Copy figure" and paste. It is a vector graphic, so it stays sharp when enlarged. In PowerPoint, use "Convert to Shape" to edit text and lines.',
   '{n} / {total}': '{n} / {total}',
   スキップ: 'Skip',
-  説明のページ: 'Guide pages',
-  '{n} 枚目: {title}': 'Page {n}: {title}',
   戻る: 'Back',
   はじめる: 'Get started',
   次へ: 'Next',
@@ -163,7 +188,6 @@ export const EN_HOME: Record<string, string> = {
   'samples (開発用)': 'samples (development)',
   図がありません: 'There is no figure',
   "ChemDraw で構造式を描く": "Draw structures in ChemDraw",
-  "ChemDraw を使うなら、ここで連携を準備します (この PC で 1 回だけ)。構造式ボタンを押すと ChemDraw が開き、描いた内容が保存しなくてもそのまま図に入ります。使わないときは「次へ」で進めます。": "If you use ChemDraw, set up the link here (once on this PC). The structure button then opens ChemDraw, and what you draw goes straight into the figure without saving. If not, just press Next.",
   "TopSpin の測定を探しています (フォルダ {dirs})": "Looking for TopSpin experiments ({dirs} {dirs|folder|folders})",
   "TopSpin で処理した 2D です。開くと等高線で表示します": "2D processed in TopSpin. Opening it shows contours",
   "TopSpin で処理した 2D です。開くと等高線で表示します (負の山も正の山と同じ線で出します)。": "2D processed in TopSpin. Opening it shows contours (negative peaks are drawn with the same lines as positive ones).",

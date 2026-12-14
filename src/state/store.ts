@@ -1039,6 +1039,13 @@ export function setOnboardingDone(done: boolean) {
   });
 }
 
+/** 編集画面の使い方の説明を見終わった (閉じた) ことを覚える */
+export function setEditorTourDone(done: boolean) {
+  updateSettings((s) => {
+    s.ui.editorTourDone = done;
+  });
+}
+
 /** 構造式を描くソフト (ChemDraw / このアプリ) */
 export function setStructureTool(tool: StructureTool) {
   updateSettings((s) => {

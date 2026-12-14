@@ -86,6 +86,7 @@ export function TopBar({
       <button
         type="button"
         className="btn primary"
+        data-tour="copy"
         onClick={withSvg(copyFigure)}
         disabled={!hasData}
         title={tr('表示中の図をコピー。Word / PowerPoint にはベクターの図として貼られます (Ctrl+Shift+C)')}
